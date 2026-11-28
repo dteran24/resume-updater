@@ -716,28 +716,31 @@ export function ResumeEditor({
             {value.skills.map((group, idx) => (
               <div
                 key={idx}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-2.5"
+                className="space-y-2 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-3"
               >
-                <input
-                  type="text"
-                  value={group.category}
-                  onChange={(e) =>
-                    updateSkillGroup(idx, { category: e.target.value })
-                  }
-                  placeholder="Category (e.g. Languages)"
-                  className="ph-input sm:w-44 px-2.5 py-1.5 text-sm font-semibold"
-                />
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={group.category}
+                    onChange={(e) =>
+                      updateSkillGroup(idx, { category: e.target.value })
+                    }
+                    placeholder="Category (e.g. Languages)"
+                    className="ph-input flex-1 px-2.5 py-1.5 text-sm font-semibold"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove skill group"
+                    onClick={() => removeSkillGroup(idx)}
+                    className="p-1.5 rounded-md text-[#6B7280] hover:text-[#DC2626] hover:bg-[#FEF2F2] shrink-0"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
                 <SkillTagInput
                   items={group.items}
                   onChange={(items) => updateSkillGroup(idx, { items })}
                 />
-                <button
-                  type="button"
-                  onClick={() => removeSkillGroup(idx)}
-                  className="p-1.5 rounded-md text-[#6B7280] hover:text-[#DC2626] hover:bg-[#FEF2F2] self-end sm:self-center"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
               </div>
             ))}
           </div>
