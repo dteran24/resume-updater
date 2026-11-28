@@ -125,13 +125,15 @@ function pageBudgetInstructions(pageTarget: PageTarget): string {
 - Trim redundant or low-impact bullets so every line earns its space.`;
 }
 
-const BULLET_CRAFT_RULES = `WRITING & FORMATTING STANDARD (IMPACT-FIRST):
-- Every bullet follows Action Verb + Scope/Context + Measurable Outcome (XYZ/STAR style).
-- Never use first-person pronouns ("I", "me", "my", "we").
+const BULLET_CRAFT_RULES = `WRITING & FORMATTING STANDARD (MCS RESUME TEMPLATE):
+- Begin every Experience and Project/Leadership bullet with a strong action verb describing experience, skills, knowledge, abilities, and resulting outcomes (Action Verb + Scope/Context + Measurable Outcome).
+- Write each bullet as a concise phrase rather than a full sentence (avoid trailing periods and multi-sentence prose); keep each bullet punchy (1–2 lines max).
+- Quantify impact where possible using exact numbers/metrics from the user's input — NEVER invent or inflate numbers.
+- Do NOT use personal pronouns ("I", "me", "my", "we", "our").
 - Ban vague filler ("Responsible for...", "Helped with...", "Worked on...", "Passionate self-starter", "Spearheaded synergies").
-- Keep bullets punchy (1–2 lines max). Preserve exact numbers/metrics from the user's input — NEVER invent or inflate numbers.
-- Order Experience reverse-chronologically (most recent first) and normalize date formatting consistently (e.g. "Jan 2024 – Present").
-- Group Skills into clean, scannable categories (e.g. Languages, Frameworks, Infrastructure).`;
+- Order Experience reverse-chronologically (most recent position first) and normalize dates consistently in "Month Year – Month Year" format (e.g. "Jan 2024 – Present").
+- Format Projects / Leadership & Activities with the same action-verb outcome phrase style, prioritizing items most relevant to the target opportunity.
+- Group Skills into clean, scannable categories following MCS style (e.g. "Technical", "Languages", "Frameworks & Libraries", "Cloud & Infrastructure", "Language" for foreign languages with fluency if stated, "Laboratory", or "Interests" only if provided in the user's input — never invent skills or interests).`;
 
 const RESUME_JSON_SHAPE_GUIDE = `Return ONLY a JSON object with this exact shape:
 {
