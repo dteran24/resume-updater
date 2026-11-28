@@ -132,8 +132,8 @@ describe("Security hardening", () => {
     expect(() => acquireAiGuard("u1", "ip1", "generate")).toThrow(GuardError);
     releaseFirst();
 
-    // Daily per-user limit (2/day for generate)
-    for (let i = 0; i < 2; i++) {
+    // Daily per-user limit (3/day for generate)
+    for (let i = 0; i < 3; i++) {
       const rel = acquireAiGuard("u1", "ip1", "generate");
       logCompletedAiAction("u1", "ip1", "generate", {
         promptTokens: 1000,

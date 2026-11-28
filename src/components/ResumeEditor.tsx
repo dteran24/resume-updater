@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { Loader2, Plus, Sparkles, Trash2, X } from "lucide-react";
 import type {
   EducationItem,
   ExperienceItem,
@@ -141,6 +141,54 @@ export function ResumeEditor({
   onChange,
   compact = false,
 }: ResumeEditorProps) {
+  const [improvingKey, setImprovingKey] = useState<string | null>(null);
+  const [improveTips, setImproveTips] = useState<Record<string, string>>({});
+
+  const improveBullets = async (
+    key: string,
+    bullets: string[],
+    roleLabel: string,
+    apply: (nextBullets: string[]) => void
+  ) => {
+    const rawText = bullets.map((b) => b.trim()).filter(Boolean).join("\n");
+    if (!rawText || improvingKey) return;
+    setImprovingKey(key);
+    try {
+      const res = await fetch("/api/pool/improve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: rawText,
+          roleLabel,
+          multiLine: true,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to improve bullets");
+      if (json.improvedText) {
+        const nextLines = String(json.improvedText)
+          .split("\n")
+          .map((line) => line.replace(/^[-•]\s*/, "").trim())
+          .filter(Boolean);
+        if (nextLines.length > 0) {
+          apply(nextLines);
+        }
+      }
+      setImproveTips((prev) => ({
+        ...prev,
+        [key]: json.coachingTip || "",
+      }));
+    } catch (err) {
+      setImproveTips((prev) => ({
+        ...prev,
+        [key]:
+          err instanceof Error ? err.message : "Failed to improve bullets with AI.",
+      }));
+    } finally {
+      setImprovingKey(null);
+    }
+  };
+
   const updateBasics = (patch: Partial<ResumeData["basics"]>) => {
     onChange({
       ...value,
@@ -473,9 +521,40 @@ export function ResumeEditor({
                 </div>
 
                 <div>
-                  <label className={labelCls}>
-                    Accomplishment Bullets (one per line)
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="text-xs font-semibold text-[#4B5563]">
+                      Accomplishment Bullets (one per line)
+                    </label>
+                    <button
+                      type="button"
+                      disabled={
+                        improvingKey !== null ||
+                        exp.bullets.every((b) => !b.trim())
+                      }
+                      onClick={() =>
+                        improveBullets(
+                          `exp-${idx}`,
+                          exp.bullets,
+                          [exp.role, exp.company].filter(Boolean).join(" @ "),
+                          (nextBullets) =>
+                            updateExperience(idx, { bullets: nextBullets })
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D8] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#111827] hover:bg-[#F4F4F5] disabled:opacity-50"
+                    >
+                      {improvingKey === `exp-${idx}` ? (
+                        <>
+                          <Loader2 className="w-3 h-3 animate-spin text-[#0D9488]" />
+                          Improving...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-3 h-3 text-[#0D9488]" />
+                          Improve with AI
+                        </>
+                      )}
+                    </button>
+                  </div>
                   <textarea
                     rows={Math.max(3, exp.bullets.length + 1)}
                     value={arrayToLines(exp.bullets)}
@@ -487,6 +566,11 @@ export function ResumeEditor({
                     placeholder="Led migration of billing pipeline, reducing latency by 42%..."
                     className={inputCls}
                   />
+                  {improveTips[`exp-${idx}`] && (
+                    <p className="mt-1 text-[11px] font-medium text-[#0F766E]">
+                      {improveTips[`exp-${idx}`]}
+                    </p>
+                  )}
                 </div>
               </div>
             ))}
@@ -572,7 +656,40 @@ export function ResumeEditor({
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Bullets (one per line)</label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="text-xs font-semibold text-[#4B5563]">
+                      Bullets (one per line)
+                    </label>
+                    <button
+                      type="button"
+                      disabled={
+                        improvingKey !== null ||
+                        proj.bullets.every((b) => !b.trim())
+                      }
+                      onClick={() =>
+                        improveBullets(
+                          `proj-${idx}`,
+                          proj.bullets,
+                          proj.name,
+                          (nextBullets) =>
+                            updateProject(idx, { bullets: nextBullets })
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D8] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#111827] hover:bg-[#F4F4F5] disabled:opacity-50"
+                    >
+                      {improvingKey === `proj-${idx}` ? (
+                        <>
+                          <Loader2 className="w-3 h-3 animate-spin text-[#0D9488]" />
+                          Improving...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-3 h-3 text-[#0D9488]" />
+                          Improve with AI
+                        </>
+                      )}
+                    </button>
+                  </div>
                   <textarea
                     rows={2}
                     value={arrayToLines(proj.bullets)}
@@ -583,6 +700,11 @@ export function ResumeEditor({
                     }
                     className={inputCls}
                   />
+                  {improveTips[`proj-${idx}`] && (
+                    <p className="mt-1 text-[11px] font-medium text-[#0F766E]">
+                      {improveTips[`proj-${idx}`]}
+                    </p>
+                  )}
                 </div>
               </div>
             ))}

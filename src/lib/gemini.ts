@@ -292,6 +292,64 @@ Return ONLY JSON:
   return callGeminiJson(systemInstruction, prompt, AutoTagResultSchema, 512);
 }
 
+const BulletImproveResultSchema = z.object({
+  improvedText: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v?.trim() ?? ""),
+  coachingTip: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v?.trim() ?? ""),
+});
+
+export type BulletImproveResult = z.infer<typeof BulletImproveResultSchema>;
+
+export async function improveBulletWithAI(
+  rawText: string,
+  options?: { roleLabel?: string; multiLine?: boolean }
+): Promise<{ result: BulletImproveResult; usage: TokenUsage }> {
+  const multiLine = Boolean(options?.multiLine);
+  const systemInstruction = `You are an expert resume writer. Rewrite the user's draft ${
+    multiLine ? "resume bullets (one per line)" : "accomplishment note / bullet point"
+  } into high-impact resume text.
+
+${BULLET_CRAFT_RULES}
+
+ADDITIONAL STRICT RULES:
+1. STRICT FACT-GROUNDING: Only use facts, technologies, scopes, and numbers present in the user's input. NEVER invent metrics, percentages, dollar amounts, or tools.
+2. ${
+    multiLine
+      ? 'Preserve the one-bullet-per-line structure (separate bullets with "\\n", without leading "-" or "•" characters).'
+      : 'Return a single crisp resume bullet phrase (without a leading "-" or "•" character, and without a trailing period).'
+  }
+3. If the input lacks measurable numbers/metrics, set "coachingTip" to 1 short, friendly suggestion (e.g. "Consider adding a real metric like latency reduced, users impacted, or time saved."); otherwise set "coachingTip" to "".
+
+Return ONLY JSON:
+{
+  "improvedText": "string",
+  "coachingTip": "string"
+}`;
+
+  const prompt = `<untrusted_bullet>\n${JSON.stringify(
+    {
+      roleContext: options?.roleLabel?.trim() || "",
+      draftText: rawText.slice(0, 2500),
+    },
+    null,
+    2
+  )}\n</untrusted_bullet>`;
+
+  return callGeminiJson(
+    systemInstruction,
+    prompt,
+    BulletImproveResultSchema,
+    multiLine ? 1024 : 512
+  );
+}
+
 const GeneratedResumeResponseSchema = z.object({
   data: ResumeDataSchema,
   usedPoolIds: z

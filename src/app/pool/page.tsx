@@ -47,6 +47,8 @@ export default function WorkPoolPage() {
   const [promoteEnd, setPromoteEnd] = useState("Present");
   const [promotingBusy, setPromotingBusy] = useState(false);
 
+  const [improving, setImproving] = useState(false);
+  const [coachingTip, setCoachingTip] = useState("");
   const [banner, setBanner] = useState("");
   const [error, setError] = useState("");
 
@@ -106,6 +108,46 @@ export default function WorkPoolPage() {
     });
   }, [entries, searchQuery, tagFilter]);
 
+  async function handleImproveDraft() {
+    if (!rawText.trim() || improving || submitting) return;
+
+    setImproving(true);
+    setError("");
+    setCoachingTip("");
+
+    try {
+      const roleLabel =
+        selectedRoleOption === UNLISTED_VALUE
+          ? [newRoleTitle.trim(), newCompany.trim()].filter(Boolean).join(" @ ")
+          : selectedRoleOption;
+
+      const res = await fetch("/api/pool/improve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: rawText.trim(),
+          roleLabel,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to improve bullet");
+
+      if (json.improvedText) {
+        setRawText(json.improvedText);
+      }
+      if (json.coachingTip) {
+        setCoachingTip(json.coachingTip);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to improve bullet with AI."
+      );
+    } finally {
+      setImproving(false);
+    }
+  }
+
   async function handleAddEntry(e: React.FormEvent) {
     e.preventDefault();
     if (!rawText.trim()) return;
@@ -151,6 +193,7 @@ export default function WorkPoolPage() {
       setEntries((prev) => [json.entry, ...prev]);
       setRawText("");
       setOccurredAt("");
+      setCoachingTip("");
       if (isUnlisted) {
         setNewCompany("");
         setNewRoleTitle("");
@@ -286,10 +329,18 @@ export default function WorkPoolPage() {
             <textarea
               rows={3}
               value={rawText}
-              onChange={(e) => setRawText(e.target.value)}
+              onChange={(e) => {
+                setRawText(e.target.value);
+                if (coachingTip) setCoachingTip("");
+              }}
               placeholder="e.g. At Acme Corp, built an async webhook retry queue in Go that cut failed payment alerts by 65%..."
               className="ph-input px-3.5 py-2.5 text-sm"
             />
+            {coachingTip && (
+              <p className="mt-1.5 text-xs font-medium text-[#0F766E] bg-[#F0FDFA] border border-[#99F6E4] rounded-md px-2.5 py-1.5">
+                Tip: {coachingTip}
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -362,23 +413,43 @@ export default function WorkPoolPage() {
               <Sparkles className="w-3.5 h-3.5 text-[#0D9488]" />
               auto-tags skills, metrics & unlisted companies
             </span>
-            <button
-              type="submit"
-              disabled={submitting || !rawText.trim()}
-              className="ph-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-50"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Plus className="w-4 h-4" />
-                  Add to Pool
-                </>
-              )}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleImproveDraft}
+                disabled={improving || submitting || !rawText.trim()}
+                className="ph-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-sm disabled:opacity-50"
+              >
+                {improving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-[#0D9488]" />
+                    Improving...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 text-[#0D9488]" />
+                    Improve with AI
+                  </>
+                )}
+              </button>
+              <button
+                type="submit"
+                disabled={submitting || improving || !rawText.trim()}
+                className="ph-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-50"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4" />
+                    Add to Pool
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </form>

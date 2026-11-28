@@ -12,43 +12,52 @@ import type { QuotaSummary } from "@/types/resume";
 export const NEON_INPUT_USD_PER_M = 3.0;
 export const NEON_OUTPUT_USD_PER_M = 15.0; // Output + thinking tokens
 
-export type AiAction = "import" | "pool-tag" | "generate" | "tailor" | "job-fetch";
+export type AiAction =
+  | "import"
+  | "pool-tag"
+  | "bullet-improve"
+  | "generate"
+  | "tailor"
+  | "job-fetch";
 
-// Default budgets padded well below the $10/month credit ($4.50/month, $0.50/day)
+// Default budgets ($6.75/month, $0.75/day)
 export function getMonthlyGlobalBudgetUsd(): number {
   const raw = Number(process.env.MONTHLY_GLOBAL_BUDGET_USD);
-  return Number.isFinite(raw) && raw > 0 ? raw : 4.5;
+  return Number.isFinite(raw) && raw > 0 ? raw : 6.75;
 }
 
 export function getDailyGlobalBudgetUsd(): number {
   const raw = Number(process.env.DAILY_GLOBAL_BUDGET_USD);
-  return Number.isFinite(raw) && raw > 0 ? raw : 0.5;
+  return Number.isFinite(raw) && raw > 0 ? raw : 0.75;
 }
 
 // Conservative pre-flight cost reservation (USD) to avoid overshooting caps
 const PREFLIGHT_RESERVATION_USD: Record<AiAction, number> = {
   import: 0.05,
   "pool-tag": 0.02,
+  "bullet-improve": 0.015,
   generate: 0.12,
   tailor: 0.12,
   "job-fetch": 0,
 };
 
 export const DAILY_USER_LIMITS: Record<AiAction, number> = {
-  import: 2,
-  "pool-tag": 8,
-  generate: 2,
-  tailor: 3,
-  "job-fetch": 15,
+  import: 3,
+  "pool-tag": 12,
+  "bullet-improve": 23,
+  generate: 3,
+  tailor: 5,
+  "job-fetch": 23,
 };
 
 // Slightly higher IP cap so shared office/home Wi-Fi doesn't block a couple of real users
 const DAILY_IP_LIMITS: Record<AiAction, number> = {
-  import: 6,
-  "pool-tag": 24,
-  generate: 6,
-  tailor: 9,
-  "job-fetch": 30,
+  import: 9,
+  "pool-tag": 36,
+  "bullet-improve": 60,
+  generate: 9,
+  tailor: 14,
+  "job-fetch": 45,
 };
 
 export interface TokenUsage {
