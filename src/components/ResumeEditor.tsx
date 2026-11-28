@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Plus, Trash2 } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { Plus, Trash2, X } from "lucide-react";
 import type {
   EducationItem,
   ExperienceItem,
@@ -22,6 +22,118 @@ function linesToArray(text: string): string[] {
 
 function arrayToLines(items: string[]): string {
   return items.join("\n");
+}
+
+function SkillTagInput({
+  items,
+  onChange,
+}: {
+  items: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const addSkills = (raw: string) => {
+    const parts = raw
+      .split(/[,;•|\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return;
+    const seen = new Set(items.map((s) => s.toLowerCase()));
+    const next = [...items];
+    for (const part of parts) {
+      const key = part.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        next.push(part);
+      }
+    }
+    if (next.length !== items.length) {
+      onChange(next);
+    }
+  };
+
+  const removeAt = (index: number) => {
+    onChange(items.filter((_, i) => i !== index));
+  };
+
+  const commitDraft = () => {
+    if (draft.trim()) {
+      addSkills(draft);
+      setDraft("");
+    }
+  };
+
+  return (
+    <div
+      onClick={() => inputRef.current?.focus()}
+      className="ph-input flex-1 flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 min-h-[38px] cursor-text focus-within:border-[#0D9488] focus-within:shadow-[0_0_0_3px_rgba(13,148,136,0.14)]"
+    >
+      {items.map((item, i) => (
+        <span
+          key={`${item}-${i}`}
+          className="inline-flex items-center gap-1 rounded-md bg-[#F0FDFA] border border-[#99F6E4] px-2 py-0.5 text-xs font-medium text-[#0F766E]"
+        >
+          <span>{item}</span>
+          <button
+            type="button"
+            aria-label={`Remove ${item}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              removeAt(i);
+            }}
+            className="rounded p-0.5 text-[#0D9488] hover:text-[#DC2626] hover:bg-[#FEE2E2] transition-colors"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </span>
+      ))}
+      <input
+        ref={inputRef}
+        type="text"
+        value={draft}
+        onChange={(e) => {
+          const val = e.target.value;
+          if (val.includes(",")) {
+            const segments = val.split(",");
+            const tail = segments.pop() ?? "";
+            const toAdd = segments.join(",");
+            if (toAdd.trim()) addSkills(toAdd);
+            setDraft(tail);
+          } else {
+            setDraft(val);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === ",") {
+            e.preventDefault();
+            commitDraft();
+          } else if (e.key === "Tab" && draft.trim()) {
+            e.preventDefault();
+            commitDraft();
+          } else if (e.key === "Backspace" && !draft && items.length > 0) {
+            removeAt(items.length - 1);
+          }
+        }}
+        onPaste={(e) => {
+          const pasted = e.clipboardData.getData("text");
+          if (/[,;•|\n]/.test(pasted)) {
+            e.preventDefault();
+            addSkills(draft ? `${draft},${pasted}` : pasted);
+            setDraft("");
+          }
+        }}
+        onBlur={commitDraft}
+        placeholder={
+          items.length === 0
+            ? "TypeScript, Go, PostgreSQL (Enter or comma to add)"
+            : "Add skill..."
+        }
+        className="flex-1 min-w-[140px] bg-transparent text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none py-0.5"
+      />
+    </div>
+  );
 }
 
 export function ResumeEditor({
@@ -615,19 +727,9 @@ export function ResumeEditor({
                   placeholder="Category (e.g. Languages)"
                   className="ph-input sm:w-44 px-2.5 py-1.5 text-sm font-semibold"
                 />
-                <input
-                  type="text"
-                  value={group.items.join(", ")}
-                  onChange={(e) =>
-                    updateSkillGroup(idx, {
-                      items: e.target.value
-                        .split(",")
-                        .map((s) => s.trim())
-                        .filter(Boolean),
-                    })
-                  }
-                  placeholder="TypeScript, Go, PostgreSQL..."
-                  className="ph-input flex-1 px-2.5 py-1.5 text-sm"
+                <SkillTagInput
+                  items={group.items}
+                  onChange={(items) => updateSkillGroup(idx, { items })}
                 />
                 <button
                   type="button"

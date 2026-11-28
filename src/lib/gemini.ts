@@ -200,6 +200,13 @@ export async function parseResumeWithAI(
   rawText: string
 ): Promise<{ data: ResumeData; usage: TokenUsage }> {
   const systemInstruction = `You are a precise resume parser. Extract the user's resume text into structured JSON without inventing, embellishing, or omitting factual details. Preserve existing dates, companies, titles, metrics, links, and bullet points faithfully.
+
+SKILLS PARSING RULES:
+- Look carefully for any Skills, Technical Skills, Core Competencies, Technologies, or Tools sections (including multi-column layouts, tables, bulleted lists, or comma/pipe/semicolon-separated lines).
+- Always split skills into individual items in "items" (e.g. ["TypeScript", "Go", "PostgreSQL"]), never a single combined string.
+- If the resume already groups skills by category (e.g. "Languages: Python, Go"), preserve those categories and their items.
+- If the resume lists skills flat/ungrouped, auto-group them into clean, scannable categories (e.g. "Languages", "Frameworks & Libraries", "Cloud & Infrastructure", "Databases", "Tools") without inventing any skills not in the resume.
+
 ${RESUME_JSON_SHAPE_GUIDE}`;
 
   const { result, usage } = await callGeminiJson(

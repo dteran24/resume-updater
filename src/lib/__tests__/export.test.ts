@@ -38,6 +38,20 @@ describe("ResumeDataSchema and Markdown export", () => {
     );
   });
 
+  it("splits delimited skill strings and deduplicates items in SkillGroupSchema", () => {
+    const parsed = ResumeDataSchema.parse({
+      skills: [
+        { category: "Languages", items: "TypeScript, Go; Python | typescript" },
+        { category: "Tools", items: ["Docker • Kubernetes", "  ", "docker"] },
+      ],
+    });
+
+    expect(parsed.skills).toEqual([
+      { category: "Languages", items: ["TypeScript", "Go", "Python"] },
+      { category: "Tools", items: ["Docker", "Kubernetes"] },
+    ]);
+  });
+
   it("exports clean ATS-friendly Markdown", () => {
     const md = resumeToMarkdown({
       basics: {

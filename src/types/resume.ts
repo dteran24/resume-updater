@@ -14,6 +14,29 @@ const stringArray = () =>
     .optional()
     .transform((v) => (v ?? []).map((s) => s.trim()).filter(Boolean));
 
+const skillItemsArray = () =>
+  z
+    .union([z.array(z.string()), z.string()])
+    .nullable()
+    .optional()
+    .transform((v) => {
+      const raw = Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
+      const seen = new Set<string>();
+      const out: string[] = [];
+      for (const entry of raw) {
+        const parts = entry.split(/[,;•|\n]+/);
+        for (const part of parts) {
+          const cleaned = part.trim();
+          if (!cleaned) continue;
+          const key = cleaned.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push(cleaned);
+        }
+      }
+      return out;
+    });
+
 export const PageTargetSchema = z.enum(["1-page", "2-page"]).default("1-page");
 export type PageTarget = z.infer<typeof PageTargetSchema>;
 
@@ -58,7 +81,7 @@ export const EducationItemSchema = z.object({
 
 export const SkillGroupSchema = z.object({
   category: nullableString("Skills"),
-  items: stringArray(),
+  items: skillItemsArray(),
 });
 
 export const ResumeDataSchema = z.object({
