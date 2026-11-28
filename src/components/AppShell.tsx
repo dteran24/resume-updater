@@ -296,31 +296,68 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
               {settings?.quotas && (
                 <div className="rounded-lg bg-[#FAFAFA] border border-[#E4E4E7] p-3 space-y-2 text-xs">
-                  <div className="font-bold text-[#111827]">
-                    Your Daily AI Quotas (resets midnight UTC)
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#111827]">
+                      Your Daily AI Quotas (resets midnight UTC)
+                    </span>
+                    {settings.quotas.unlimited && (
+                      <span className="font-mono-label text-[10px] font-bold px-2 py-0.5 rounded bg-[#CCFBF1] text-[#0F766E] border border-[#99F6E4]">
+                        Unlimited
+                      </span>
+                    )}
                   </div>
-                  <div className="grid grid-cols-2 gap-2 font-mono-label text-[11px] text-[#4B5563]">
-                    <div>
-                      Imports: {settings.quotas.dailyLimits.import.used}/
-                      {settings.quotas.dailyLimits.import.limit}
-                    </div>
-                    <div>
-                      Auto-tags: {settings.quotas.dailyLimits.poolTag.used}/
-                      {settings.quotas.dailyLimits.poolTag.limit}
-                    </div>
-                    <div>
-                      Master builds: {settings.quotas.dailyLimits.generate.used}/
-                      {settings.quotas.dailyLimits.generate.limit}
-                    </div>
-                    <div>
-                      Job tailors: {settings.quotas.dailyLimits.tailor.used}/
-                      {settings.quotas.dailyLimits.tailor.limit}
-                    </div>
-                  </div>
-                  {settings.quotas.globalBudgetPaused && (
-                    <p className="text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded px-2.5 py-1.5">
-                      App AI budget is temporarily paused for this period. Manual editing and PDF/Markdown export remain available.
+                  {settings.quotas.unlimited ? (
+                    <p className="text-[11px] text-[#4B5563]">
+                      Daily per-user limits are disabled for your account. Global credit protection still applies.
                     </p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2 font-mono-label text-[11px] text-[#4B5563]">
+                      <div>
+                        Imports: {settings.quotas.dailyLimits.import.used}/
+                        {settings.quotas.dailyLimits.import.limit}
+                      </div>
+                      <div>
+                        Auto-tags: {settings.quotas.dailyLimits.poolTag.used}/
+                        {settings.quotas.dailyLimits.poolTag.limit}
+                      </div>
+                      <div>
+                        Master builds: {settings.quotas.dailyLimits.generate.used}/
+                        {settings.quotas.dailyLimits.generate.limit}
+                      </div>
+                      <div>
+                        Job tailors: {settings.quotas.dailyLimits.tailor.used}/
+                        {settings.quotas.dailyLimits.tailor.limit}
+                      </div>
+                    </div>
+                  )}
+                  {settings.quotas.globalBudgetPaused && (
+                    <div className="text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded px-2.5 py-2 space-y-1.5">
+                      <p>
+                        {settings.quotas.creditsExhausted
+                          ? "All AI features are disabled for all users because AI credits are exhausted. Manual editing and PDF/Markdown export remain available."
+                          : "App AI budget is temporarily paused for this period. Manual editing and PDF/Markdown export remain available."}
+                      </p>
+                      {settings.quotas.creditsExhausted &&
+                        (settings.quotas.unlimited || !settings.publicMode) && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await fetch("/api/settings", {
+                                method: "PUT",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ resetAiCredits: true }),
+                              });
+                              if (res.ok) {
+                                const updated = await res.json();
+                                setSettings(updated);
+                              }
+                            }}
+                            className="ph-btn-secondary px-2.5 py-1 text-[11px]"
+                          >
+                            Re-enable AI (after topping up credits)
+                          </button>
+                        )}
+                    </div>
                   )}
                 </div>
               )}

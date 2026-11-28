@@ -56,7 +56,7 @@ export async function POST(request: Request) {
       rawText = rawText.slice(0, MAX_RESUME_CHARS);
     }
 
-    release = acquireAiGuard(user.id, ipHash, "import");
+    release = acquireAiGuard(user.id, ipHash, "import", user.email);
     const { data: parsedData, usage } = await parseResumeWithAI(rawText);
     logCompletedAiAction(user.id, ipHash, "import", usage);
 

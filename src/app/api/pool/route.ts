@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     if (settings.hasApiKey) {
       let release: (() => void) | null = null;
       try {
-        release = acquireAiGuard(user.id, ipHash, "pool-tag");
+        release = acquireAiGuard(user.id, ipHash, "pool-tag", user.email);
         const { result: aiResult, usage } = await autoTagPoolEntryWithAI(
           body.rawText,
           existingRoles,

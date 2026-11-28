@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   GuardError,
   acquireAiGuard,
+  clearAiCreditsExhausted,
   estimateNeonCostUsd,
   logCompletedAiAction,
+  markAiCreditsExhausted,
 } from "@/lib/ai-guard";
 import {
   createPoolEntry,
@@ -165,6 +167,42 @@ describe("Security hardening", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(GuardError);
       expect((err as GuardError).status).toBe(503);
+    }
+  });
+
+  it("allows unlimited users past daily limits but disables all AI when credits are exhausted", () => {
+    process.env.UNLIMITED_AI_EMAILS = "owner@example.com";
+    try {
+      for (let i = 0; i < 5; i++) {
+        const rel = acquireAiGuard("owner-id", "ip-owner", "generate", "owner@example.com");
+        logCompletedAiAction("owner-id", "ip-owner", "generate", {
+          promptTokens: 500,
+          outputTokens: 200,
+          thoughtTokens: 100,
+          totalTokens: 800,
+        });
+        rel();
+      }
+
+      markAiCreditsExhausted("RESOURCE_EXHAUSTED");
+      expect(() =>
+        acquireAiGuard("owner-id", "ip-owner", "generate", "owner@example.com")
+      ).toThrow(GuardError);
+      expect(() =>
+        acquireAiGuard("other-user", "ip-other", "bullet-improve", "other@example.com")
+      ).toThrow(GuardError);
+
+      clearAiCreditsExhausted();
+      const relAfterReset = acquireAiGuard(
+        "owner-id",
+        "ip-owner",
+        "bullet-improve",
+        "owner@example.com"
+      );
+      relAfterReset();
+    } finally {
+      delete process.env.UNLIMITED_AI_EMAILS;
+      clearAiCreditsExhausted();
     }
   });
 });

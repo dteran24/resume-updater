@@ -3,8 +3,10 @@ import {
   getGlobalDailySpendUsd,
   getGlobalMonthlySpendUsd,
   getIpDailyActionCount,
+  getSetting,
   getUserDailyActionCount,
   recordAiUsage,
+  setSetting,
 } from "@/lib/db";
 import type { QuotaSummary } from "@/types/resume";
 
@@ -96,15 +98,52 @@ export class GuardError extends Error {
   }
 }
 
+export function isUnlimitedUser(userEmail?: string | null): boolean {
+  const email = userEmail?.trim().toLowerCase();
+  if (!email) return false;
+  const raw = process.env.UNLIMITED_AI_EMAILS || "";
+  if (!raw.trim()) return false;
+  const allowed = raw
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return allowed.includes(email);
+}
+
+export function isAiCreditsExhausted(): boolean {
+  if (process.env.AI_DISABLED === "true") return true;
+  return getSetting("ai_credits_exhausted") === "true";
+}
+
+export function markAiCreditsExhausted(reason?: string): void {
+  setSetting("ai_credits_exhausted", "true");
+  if (reason) {
+    setSetting("ai_credits_exhausted_reason", reason.slice(0, 300));
+  }
+}
+
+export function clearAiCreditsExhausted(): void {
+  setSetting("ai_credits_exhausted", null);
+  setSetting("ai_credits_exhausted_reason", null);
+}
+
 // Per-user in-flight concurrency lock (prevents parallel burst attacks)
 const activeUserRequests = new Set<string>();
 
 export function acquireAiGuard(
   userId: string,
   ipHash: string,
-  action: AiAction
+  action: AiAction,
+  userEmail?: string | null
 ): () => void {
   if (action !== "job-fetch") {
+    if (isAiCreditsExhausted()) {
+      throw new GuardError(
+        "All AI features are currently disabled because AI credits are exhausted. Manual editing and PDF/Markdown export still work.",
+        503
+      );
+    }
+
     const monthlyBudget = getMonthlyGlobalBudgetUsd();
     const dailyBudget = getDailyGlobalBudgetUsd();
     const reservation = PREFLIGHT_RESERVATION_USD[action];
@@ -112,7 +151,7 @@ export function acquireAiGuard(
     const monthlySpend = getGlobalMonthlySpendUsd();
     if (monthlySpend + reservation > monthlyBudget) {
       throw new GuardError(
-        "Monthly AI budget has been reached for this app. You can still edit and export your resumes manually.",
+        "Monthly AI budget has been reached for this app. All AI usage is paused — manual editing and PDF/Markdown export still work.",
         503
       );
     }
@@ -120,28 +159,31 @@ export function acquireAiGuard(
     const dailySpend = getGlobalDailySpendUsd();
     if (dailySpend + reservation > dailyBudget) {
       throw new GuardError(
-        "Daily AI budget has been reached. Please try again tomorrow — manual editing and PDF/Markdown export still work.",
+        "Daily AI budget has been reached. All AI usage is paused until tomorrow — manual editing and PDF/Markdown export still work.",
         503
       );
     }
   }
 
-  const userLimit = DAILY_USER_LIMITS[action];
-  const userCount = getUserDailyActionCount(userId, action);
-  if (userCount >= userLimit) {
-    throw new GuardError(
-      `You've reached your daily limit (${userLimit}/day) for this action. Limit resets at midnight UTC.`,
-      429
-    );
-  }
+  const unlimited = isUnlimitedUser(userEmail);
+  if (!unlimited) {
+    const userLimit = DAILY_USER_LIMITS[action];
+    const userCount = getUserDailyActionCount(userId, action);
+    if (userCount >= userLimit) {
+      throw new GuardError(
+        `You've reached your daily limit (${userLimit}/day) for this action. Limit resets at midnight UTC.`,
+        429
+      );
+    }
 
-  const ipLimit = DAILY_IP_LIMITS[action];
-  const ipCount = getIpDailyActionCount(ipHash, action);
-  if (ipCount >= ipLimit) {
-    throw new GuardError(
-      "Too many requests from this network today. Please try again tomorrow.",
-      429
-    );
+    const ipLimit = DAILY_IP_LIMITS[action];
+    const ipCount = getIpDailyActionCount(ipHash, action);
+    if (ipCount >= ipLimit) {
+      throw new GuardError(
+        "Too many requests from this network today. Please try again tomorrow.",
+        429
+      );
+    }
   }
 
   if (action !== "job-fetch") {
@@ -192,6 +234,7 @@ export function logCompletedAiAction(
 }
 
 export function isGlobalBudgetPaused(): boolean {
+  if (isAiCreditsExhausted()) return true;
   const monthlySpend = getGlobalMonthlySpendUsd();
   const dailySpend = getGlobalDailySpendUsd();
   return (
@@ -200,7 +243,10 @@ export function isGlobalBudgetPaused(): boolean {
   );
 }
 
-export function getUserQuotaSummary(userId: string): QuotaSummary {
+export function getUserQuotaSummary(
+  userId: string,
+  userEmail?: string | null
+): QuotaSummary {
   return {
     dailyLimits: {
       import: {
@@ -221,5 +267,7 @@ export function getUserQuotaSummary(userId: string): QuotaSummary {
       },
     },
     globalBudgetPaused: isGlobalBudgetPaused(),
+    creditsExhausted: isAiCreditsExhausted(),
+    unlimited: isUnlimitedUser(userEmail),
   };
 }

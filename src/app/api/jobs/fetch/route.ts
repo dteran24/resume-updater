@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireUser();
     const ipHash = hashClientIp(request);
-    acquireAiGuard(user.id, ipHash, "job-fetch");
+    acquireAiGuard(user.id, ipHash, "job-fetch", user.email);
 
     const { url } = FetchJobSchema.parse(await request.json());
     logCompletedAiAction(user.id, ipHash, "job-fetch");

@@ -64,7 +64,7 @@ export async function POST(request: Request) {
       );
     }
 
-    release = acquireAiGuard(user.id, ipHash, "tailor");
+    release = acquireAiGuard(user.id, ipHash, "tailor", user.email);
     const result = await tailorResumeToJobWithAI(
       sourceResume,
       pool,

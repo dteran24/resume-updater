@@ -206,6 +206,8 @@ export interface QuotaSummary {
     tailor: { used: number; limit: number };
   };
   globalBudgetPaused: boolean;
+  creditsExhausted?: boolean;
+  unlimited?: boolean;
 }
 
 export interface SettingsStatus {

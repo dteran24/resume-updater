@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       );
     }
 
-    release = acquireAiGuard(user.id, ipHash, "generate");
+    release = acquireAiGuard(user.id, ipHash, "generate", user.email);
     const result = await generateMasterResumeWithAI(base.data, pool, pageTarget);
     logCompletedAiAction(user.id, ipHash, "generate", result.usage);
 

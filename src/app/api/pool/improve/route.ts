@@ -36,7 +36,7 @@ export async function POST(request: Request) {
       );
     }
 
-    release = acquireAiGuard(user.id, ipHash, "bullet-improve");
+    release = acquireAiGuard(user.id, ipHash, "bullet-improve", user.email);
     const { result, usage } = await improveBulletWithAI(body.text, {
       roleLabel: body.roleLabel,
       multiLine: body.multiLine,
