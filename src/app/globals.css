@@ -137,7 +137,7 @@
 
 @page {
   size: letter;
-  margin: 0.5in 0.55in;
+  margin: 0.38in 0.48in;
 }
 
 @media print {
@@ -168,6 +168,17 @@
     padding: 0 !important;
     width: 100% !important;
     max-width: none !important;
+  }
+
+  #resume-print-area[data-page-target="1-page"] {
+    zoom: var(--print-scale, 1);
+    max-height: 10.24in;
+    overflow: hidden !important;
+  }
+
+  #resume-print-area[data-page-target="1-page"] .resume-block {
+    break-inside: auto;
+    page-break-inside: auto;
   }
 
   .resume-block {

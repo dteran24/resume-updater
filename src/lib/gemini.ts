@@ -163,10 +163,15 @@ function pageBudgetInstructions(pageTarget: PageTarget): string {
 - Include relevant projects and leadership/mentoring impact where backed by the pool.
 - Keep each bullet concise (1–2 lines max) and scannable.`;
   }
-  return `PAGE BUDGET (1-PAGE TARGET):
-- Strictly budget for a crisp single-page resume: 3–5 bullets for the most recent 1–2 roles, 2–3 bullets for older roles.
-- Keep summary to 2 concise sentences max (or omit filler).
-- Trim redundant or low-impact bullets so every line earns its space.`;
+  return `PAGE BUDGET (STRICT 1-PAGE TARGET — MUST FIT ON ONE US LETTER PAGE):
+- Target ~350–450 words total across the entire resume so it fits cleanly on ONE page without overflowing.
+- Most recent role: 3–4 crisp bullets (prefer 1 line each, ~14–22 words max).
+- Second most recent role: 2–3 crisp bullets.
+- Older roles: 1–2 concise bullets each (or drop low-impact/redundant bullets).
+- Projects: include at most 1–2 highest-impact projects with 1–2 short bullets each (or omit Projects if Experience already fills 1 page).
+- Summary: 1–2 concise lines max (<= 30 words), or leave empty if space is tight.
+- Skills: keep to 3–4 compact category lines max.
+- Trim redundant or low-impact bullets aggressively so every single line earns its space.`;
 }
 
 const BULLET_CRAFT_RULES = `WRITING & FORMATTING STANDARD (MCS RESUME TEMPLATE):

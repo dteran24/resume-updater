@@ -816,7 +816,11 @@ function StudioWorkspace() {
 
           {/* Right Pane: Live ATS Preview */}
           <div className="xl:col-span-7 print-container">
-            <ResumePreview data={draftData} title={draftTitle} />
+            <ResumePreview
+              data={draftData}
+              title={draftTitle}
+              pageTarget={draftAnalysis?.pageTarget ?? pageTarget}
+            />
           </div>
         </div>
       )}
