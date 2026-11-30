@@ -75,6 +75,8 @@ async function callGeminiJson<T>(
 
   let lastError: Error | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
+    const attemptThinkingLevel =
+      attempt === 0 ? thinkingLevel : ThinkingLevel.LOW;
     let response;
     try {
       response = await ai.models.generateContent({
@@ -88,7 +90,7 @@ async function callGeminiJson<T>(
           responseMimeType: "application/json",
           maxOutputTokens,
           thinkingConfig: {
-            thinkingLevel,
+            thinkingLevel: attemptThinkingLevel,
           },
         },
       });
@@ -118,7 +120,13 @@ async function callGeminiJson<T>(
 
     const text = response.text;
     if (!text) {
-      lastError = new Error("Gemini returned an empty response.");
+      const finishReason = response.candidates?.[0]?.finishReason ?? "UNKNOWN";
+      console.warn(
+        `[Gemini] Empty response on attempt ${attempt + 1} (finishReason=${finishReason}, maxOutputTokens=${maxOutputTokens}, thinking=${attemptThinkingLevel}, thoughtTokens=${meta?.thoughtsTokenCount ?? 0}, outputTokens=${meta?.candidatesTokenCount ?? 0})`
+      );
+      lastError = new Error(
+        `Gemini returned an empty response (finishReason: ${finishReason}).`
+      );
       continue;
     }
 
@@ -251,7 +259,8 @@ ${RESUME_JSON_SHAPE_GUIDE}`;
     systemInstruction,
     `Parse the following resume into structured JSON:\n\n<untrusted_resume_text>\n${rawText.slice(0, 25000)}\n</untrusted_resume_text>`,
     ResumeDataSchema,
-    4096
+    16384,
+    ThinkingLevel.LOW
   );
   return { data: result, usage };
 }
@@ -484,7 +493,7 @@ ${RESUME_JSON_SHAPE_GUIDE.replace("Return ONLY a JSON object with this exact sha
     systemInstruction,
     `<untrusted_resume_text>\n${JSON.stringify(payload, null, 2)}\n</untrusted_resume_text>`,
     GeneratedResumeResponseSchema,
-    4096
+    16384
   );
 
   const validIds = new Set(cappedPool.map((e) => e.id));
@@ -603,7 +612,7 @@ ${RESUME_JSON_SHAPE_GUIDE.replace("Return ONLY a JSON object with this exact sha
     systemInstruction,
     userPrompt,
     TailoredResumeResponseSchema,
-    4096
+    16384
   );
 
   const validIds = new Set(cappedPool.map((e) => e.id));
